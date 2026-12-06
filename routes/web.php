@@ -94,20 +94,48 @@ Route::prefix('administracion')
             ->name('admin.huertos.show');
     });
 
-    // Mostrar el formulario administrativo.
+// Mostrar el formulario administrativo.
 Route::get('/administracion/login', [AdminAuthController::class, 'create'])
     ->name('admin.login');
 
-        // Procesar las credenciales.
-    Route::post('/administracion/login', [AdminAuthController::class, 'store'])
-        ->middleware('throttle:10,1')
-        ->name('admin.login.store');
+// Procesar las credenciales.
+Route::post('/administracion/login', [AdminAuthController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('admin.login.store');
 
-    // Cerrar la sesión administrativa.
-    Route::post('/administracion/logout', [AdminAuthController::class, 'destroy'])
-        ->middleware('auth:admin')
-        ->name('admin.logout');
+// Cerrar la sesión administrativa.
+Route::post('/administracion/logout', [AdminAuthController::class, 'destroy'])
+    ->middleware('auth:admin')
+    ->name('admin.logout');
 
 // Rutas de configuración y autenticación.
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
+
+// Módulos completos del panel web: sesión administrativa y protección CSRF.
+Route::prefix('administracion')->middleware(['auth:admin', 'can:consultar'])->group(function () {
+    Route::get('/productos', [\App\Http\Controllers\ProductoWebController::class, 'index'])->name('admin.productos.index');
+    Route::get('/productos/nuevo', [\App\Http\Controllers\ProductoWebController::class, 'create'])->middleware('can:crear')->name('admin.productos.create');
+    Route::post('/productos', [\App\Http\Controllers\ProductoWebController::class, 'store'])->middleware('can:crear')->name('admin.productos.store');
+    Route::get('/productos/{id}/editar', [\App\Http\Controllers\ProductoWebController::class, 'edit'])->middleware('can:editar')->name('admin.productos.edit');
+    Route::put('/productos/{id}', [\App\Http\Controllers\ProductoWebController::class, 'update'])->middleware('can:editar')->name('admin.productos.update');
+    Route::delete('/productos/{id}', [\App\Http\Controllers\ProductoWebController::class, 'destroy'])->middleware('can:eliminar')->name('admin.productos.destroy');
+    Route::middleware('can:administrar-cuentas')->group(function () {
+        Route::get('/usuarios', [\App\Http\Controllers\UsuarioWebController::class, 'index'])->name('admin.usuarios.index');
+        Route::get('/usuarios/nuevo', [\App\Http\Controllers\UsuarioWebController::class, 'create'])->name('admin.usuarios.create');
+        Route::post('/usuarios', [\App\Http\Controllers\UsuarioWebController::class, 'store'])->name('admin.usuarios.store');
+        Route::get('/usuarios/{id}/editar', [\App\Http\Controllers\UsuarioWebController::class, 'edit'])->name('admin.usuarios.edit');
+        Route::put('/usuarios/{id}', [\App\Http\Controllers\UsuarioWebController::class, 'update'])->name('admin.usuarios.update');
+    });
+});
+
+Route::get('/oauth/google', [\App\Http\Controllers\GoogleClienteController::class, 'iniciar'])->middleware('throttle:10,1');
+Route::get('/oauth/google/callback', [\App\Http\Controllers\GoogleClienteController::class, 'retorno'])->middleware('throttle:20,1');
+
+Route::get('/huertos/{huerto}', [HuertoController::class, 'detallePublico'])
+    ->whereNumber('huerto')
+    ->name('huertos.detalle');
+
+// Información pública de HuertiCUT.
+Route::view('/acerca-de', 'informacion.acerca')->name('acerca');
+Route::view('/contacto', 'informacion.contacto')->name('contacto');

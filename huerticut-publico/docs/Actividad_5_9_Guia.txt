@@ -1,0 +1,124 @@
+HuertiCUT — Actividad 5.9: pedidos del carrito y apartados privados
+
+ADAPTACIÓN AL PROYECTO
+HuertiCUT vende productos de huertos. Se implementan pedidos y apartados de
+productos. No se inventa una agenda de servicios: las reservaciones por horario
+son condicionales en las instrucciones para proyectos orientados a servicios.
+No se integra ni se simula ningún pago.
+
+FLUJO PARA PROBAR EN EL NAVEGADOR
+1. Mantén Laravel y Angular público ejecutándose. Abre http://localhost:4201.
+2. Sin iniciar sesión, agrega productos al carrito desde su detalle.
+3. Abre Carrito > Revisar y confirmar pedido. Debe enviarte al login.
+4. Inicia sesión como cliente. Se recupera la pantalla de confirmación y se
+   asocia la selección visitante con esa cuenta.
+5. Revisa productos, cantidades y total estimado. Escribe observaciones, marca
+   la confirmación y pulsa Confirmar sin pagar.
+6. La API crea una sola orden con todas las partidas, con precios reales y
+   propietario obtenido del token. La respuesta muestra folio y total final.
+7. Revisa Mis pedidos y su detalle. Cancela una orden pendiente para comprobar
+   la devolución de todas sus existencias. No se permite cancelar dos veces.
+8. Prepara un apartado local desde el detalle. Abre Apartados locales y pulsa
+   Confirmar apartado privado. Elige fecha y hora futuras dentro de 24 horas.
+9. Confirma. Ahora sí se guarda en la API y reserva inventario. Revisa Mis
+   apartados privados. Cancela o espera la fecha límite y actualiza.
+10. Mi panel muestra nombre, correo, accesos y cantidades totales del historial.
+
+DIFERENCIA ENTRE APARTADOS
+Apartado local: preparación durante 30 minutos en sessionStorage; no reserva.
+Apartado privado: orden de tipo apartado en Laravel, requiere token y reserva
+existencias. Fecha límite elegida por el usuario, máximo 24 horas y nunca más
+allá de la disponibilidad del producto. Estados: pendiente, cancelado, expirado.
+Confirmar crea la reserva pendiente; no significa que haya sido pagada.
+
+EXPIRACIÓN
+Laravel libera apartados vencidos al consultar el catálogo o las operaciones.
+Además está programado apartados:expirar cada minuto. Para que se ejecute sin
+visitas durante una demostración, abre otra terminal en C:\proyectos\mi-proyecto:
+
+php artisan schedule:work
+
+Déjala abierta. En un servidor se configura schedule:run cada minuto mediante
+el programador del sistema. También se puede ejecutar manualmente:
+
+php artisan apartados:expirar
+
+La devolución es transaccional, bloquea la orden y se ejecuta una sola vez.
+
+AUTENTICACIÓN Y PROPIEDAD
+Angular usa guardias en /panel, /confirmar-pedido, /confirmar-apartado,
+/mis-apartados y las rutas existentes de pedidos y perfil.
+El interceptor añade Bearer únicamente a los endpoints privados de esta API.
+Laravel comprueba auth:sanctum, capacidad client y cuenta cliente activa.
+El propietario se obtiene de request->user()->id, nunca de un ID enviado en el
+cuerpo. OrdenPolicy verifica propiedad; los listados siempre filtran al dueño.
+Un 401/403 limpia la sesión del frontend y redirige al login.
+
+SELECCIONES POR CUENTA
+Visitante: huerticut.visitante.selecciones.v1.
+Cliente: huerticut.visitante.selecciones.v1.cliente.ID.
+Al iniciar sesión se importa la selección visitante una vez; si un producto ya
+está en la lista del cliente, se conserva la cantidad de esa cuenta. Máximo 50
+productos por lista. Luego se elimina la clave visitante.
+Al salir se ocultan las selecciones privadas; al entrar con otra cuenta no se
+muestran las del cliente anterior. Favoritos se conservan en la pestaña para
+esa cuenta. No hay sincronización de selecciones entre dispositivos.
+El almacenamiento del navegador no prueba propiedad: las operaciones reales
+siempre se autorizan en Laravel. El límite local de 24 horas sigue aplicando.
+
+DATOS Y TRANSACCIONES
+ordenes: encabezado, usuario_id, tipo, folio, estado, subtotal, total, notas,
+fechas y clave_operacion. Nuevos campos: fecha_limite y clave_operacion.
+detalles_orden: producto, nombre, unidad, cantidad, precio e importe conservados
+al confirmar. movimientos_inventario: salidas y devoluciones auditadas.
+Las existencias se bloquean en orden de producto dentro de una transacción.
+Si falla una partida, no se crea ninguna parte del pedido.
+El frontend envía una referencia UUID. Reintentar con esa misma referencia y
+cuenta devuelve la operación existente sin volver a descontar inventario.
+Tras un fallo de conexión se debe reintentar en la misma pantalla. Si se recarga,
+consultar primero el historial antes de generar otra operación.
+
+PAGOS FUTUROS
+Ya existe la tabla transacciones relacionada con orden_id, con método, estado,
+monto, referencia, pagado_en y respuesta_pasarela. Esta actividad no inserta
+transacciones ni modifica estados de pago. La integración futura deberá verificar
+los pagos en servidor y conciliar sus referencias; nunca confiar en el navegador.
+
+ENDPOINTS PARA EVIDENCIAS EN POSTMAN
+Base: http://127.0.0.1:8000/api/v1/client
+POST /login: correo y password de una cuenta cliente.
+GET /mis-registros: pedidos propios.
+POST /mis-registros: crear pedido del carrito.
+GET /mis-registros/ID_REAL: detalle propio.
+PATCH /mis-registros/ID_REAL/cancelar: cancelar pendiente.
+GET /mis-apartados: apartados propios.
+POST /mis-apartados: crear apartado privado.
+GET /mis-apartados/ID_REAL: detalle propio.
+PATCH /mis-apartados/ID_REAL/cancelar: cancelar pendiente.
+POST /logout: revocar token.
+Usa Accept: application/json y Authorization > Bearer Token en rutas privadas.
+
+Cuerpo para pedido (sustituir los ID por productos disponibles):
+{
+  "items": [{ "producto_id": 5, "cantidad": 1 }],
+  "notas": "Prueba de la actividad"
+}
+Para un apartado, usar /mis-apartados y añadir fecha_limite en formato ISO 8601
+con zona horaria y un valor futuro dentro de 24 horas. No copiar fechas vencidas.
+
+PRUEBAS INDISPENSABLES PARA EL REPORTE
+1. Sin sesión: entrar directamente a /confirmar-pedido -> login con mensaje.
+2. Cliente A: crear carrito de dos productos -> un folio, dos partidas, total.
+3. Cliente A: consultar su historial y detalle -> 200.
+4. Cliente B: GET del mismo ID de A -> 403; listado de B no incluye el pedido.
+5. Cantidad mayor al stock -> 422, sin pedido parcial ni descuentos.
+6. Crear apartado -> fecha límite y estado; cancelar -> stock restituido.
+7. Apartado con plazo breve -> expira y devuelve existencias una sola vez.
+8. Logout -> rutas privadas bloqueadas y token anterior devuelve 401.
+Captura fecha/hora del sistema y evita publicar tokens o contraseñas.
+
+ENTREGA
+PDF: Equipo06_A5_9_Pedidos_Apartados_Reservaciones.pdf.
+El texto recibido exige portada con asignatura, número/nombre de actividad e
+integrantes ordenados por primer apellido. Agregar evidencias reales del flujo.
+Faltan los datos de portada y capturas del equipo para elaborar el PDF final.

@@ -1,0 +1,70 @@
+<section class="cuenta-form perfil">
+  <h1>{{ apartado ? 'Confirmar apartado privado' : 'Confirmar pedido del carrito' }}</h1>
+  <p>Cuenta: {{ sesion.sesion()?.cliente?.nombres }} · {{ sesion.sesion()?.cliente?.correo }}</p>
+  <p>No se realizará ningún cobro. La API verifica los precios y las existencias al confirmar.</p>
+  @if (error()) {
+    <p
+      role="alert"
+      class="estado error"
+    >
+      {{ error() }}
+    </p>
+  }
+  @if (resultado(); as pedido) {
+    <h2>Operación registrada: {{ pedido.folio }}</h2>
+    <p>Estado: {{ pedido.estado }} · Total: {{ pedido.total | currency: 'MXN' }} MXN</p>
+    <p>Las existencias quedaron reservadas. Puedes cancelar desde tu historial.</p>
+    <a [routerLink]="apartado ? '/mis-apartados' : '/mis-pedidos'">Consultar mis registros</a>
+  } @else if (cargando()) {
+    <p role="status">Verificando productos…</p>
+  } @else {
+    @for (p of productos(); track p.id; let i = $index) {
+      <h2>{{ p.nombre }}</h2>
+      <p>{{ items[i].cantidad }} {{ p.unidad }} × {{ p.precio_unitario | currency: 'MXN' }} MXN</p>
+    }
+    @if (productos().length) {
+      <h2>Total estimado: {{ total() | currency: 'MXN' }} MXN</h2>
+      <form (ngSubmit)="confirmar()">
+        @if (apartado) {
+          <label for="fecha-limite">Fecha y hora límite (máximo 24 horas, hora local)</label>
+          <input
+            id="fecha-limite"
+            name="fecha"
+            type="datetime-local"
+            [(ngModel)]="fecha"
+            required
+            [disabled]="enviando()"
+          />
+        }
+        <label for="notas-operacion">Observaciones</label>
+        <textarea
+          id="notas-operacion"
+          name="notas"
+          [(ngModel)]="notas"
+          maxlength="1000"
+          [disabled]="enviando()"
+        ></textarea>
+        <label>
+          <input
+            type="checkbox"
+            name="acepto"
+            [(ngModel)]="acepto"
+            [disabled]="enviando()"
+          />
+          Revisé los productos y las cantidades.
+        </label>
+        <button
+          type="submit"
+          [disabled]="enviando() || !acepto"
+        >
+          {{ enviando() ? 'Registrando…' : 'Confirmar sin pagar' }}
+        </button>
+      </form>
+      <p>
+        Si se interrumpe la conexión, vuelve a pulsar confirmar en esta pantalla: el reintento usa
+        la misma referencia para evitar duplicados. Si recargas, consulta primero tu historial.
+      </p>
+    }
+    <a [routerLink]="apartado ? '/apartados' : '/carrito'">Volver a revisar la selección</a>
+  }
+</section>

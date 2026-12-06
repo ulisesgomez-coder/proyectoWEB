@@ -1,0 +1,89 @@
+<section class="intro">
+  <h1>Mis apartados privados</h1>
+  <p>Reservas guardadas en tu cuenta. Al cancelar o vencer, se devuelven las existencias.</p>
+  <a routerLink="/apartados">Preparar otro apartado</a>
+</section>
+<button
+  (click)="cargar()"
+  [disabled]="ocupado()"
+>
+  Actualizar estados
+</button>
+@if (error()) {
+  <p
+    role="alert"
+    class="estado error"
+  >
+    {{ error() }}
+  </p>
+}
+@if (ocupado()) {
+  <p role="status">Consultando…</p>
+}
+@if (lista(); as datos) {
+  @for (p of datos.registros; track p.id) {
+    <article class="cuenta-form perfil">
+      <h2>{{ p.folio }}</h2>
+      <p>Estado: {{ p.estado }}</p>
+      <p>Creado: {{ p.fecha_solicitud | date: 'dd/MM/yyyy HH:mm' }}</p>
+      <p>Fecha límite: {{ p.fecha_limite | date: 'dd/MM/yyyy HH:mm' }}</p>
+      @for (d of p.detalles; track d.producto_id) {
+        <p>
+          {{ d.nombre_producto }}: {{ d.cantidad }} {{ d.unidad }} ×
+          {{ d.precio_unitario | currency: 'MXN' }} = {{ d.total_partida | currency: 'MXN' }} MXN
+        </p>
+      }
+      <p>Total: {{ p.total | currency: 'MXN' }} MXN</p>
+      <p>{{ p.notas || 'Sin observaciones.' }}</p>
+      @if (p.estado === 'pendiente' || p.estado === 'procesando_pago' || p.estado === 'pagado') {
+        <p>
+          <a [routerLink]="['/pagar', p.id]">
+            {{ p.estado === 'pendiente' ? 'Pagar con el simulador' : 'Consultar pago' }}
+          </a>
+        </p>
+      }
+      @if (p.estado === 'pendiente') {
+        @if (confirmar() === p.id) {
+          <p>¿Cancelar y devolver las existencias?</p>
+          <button
+            (click)="cancelar(p.id)"
+            [disabled]="ocupado()"
+          >
+            Sí, cancelar
+          </button>
+          <button
+            (click)="confirmar.set(null)"
+            [disabled]="ocupado()"
+          >
+            Conservar
+          </button>
+        } @else {
+          <button
+            (click)="confirmar.set(p.id)"
+            [disabled]="ocupado()"
+          >
+            Cancelar apartado
+          </button>
+        }
+      }
+    </article>
+  } @empty {
+    <p class="estado">Todavía no tienes apartados privados.</p>
+  }
+  <p>
+    Página {{ datos.paginacion.pagina_actual }} de {{ datos.paginacion.ultima_pagina }} ·
+    {{ datos.paginacion.total }} apartados
+  </p>
+  <button
+    (click)="cargar(datos.paginacion.pagina_actual - 1)"
+    [disabled]="ocupado() || datos.paginacion.pagina_actual <= 1"
+  >
+    Anterior
+  </button>
+  <button
+    (click)="cargar(datos.paginacion.pagina_actual + 1)"
+    [disabled]="ocupado() || datos.paginacion.pagina_actual >= datos.paginacion.ultima_pagina"
+  >
+    Siguiente
+  </button>
+}

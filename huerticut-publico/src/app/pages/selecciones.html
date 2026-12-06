@@ -1,0 +1,199 @@
+<section class="intro">
+  <p class="etiqueta">TU SELECCIÓN TEMPORAL</p>
+  <h1>{{ titulo }}</h1>
+  <p>Se guardan temporalmente solo 24 Horas.</p>
+  @if (tipo === 'apartados') {
+    <p>
+      Los apartados locales duran 30 minutos. No bloquean inventario ni garantizan disponibilidad o
+      precio.
+    </p>
+  }
+  <a routerLink="/catalogo">← Seguir explorando el catálogo</a>
+  @if (tipo === 'carrito' && elementos().length) {
+    <p><a routerLink="/confirmar-pedido">Revisar y confirmar pedido (requiere cuenta)</a></p>
+  }
+  @if (tipo === 'apartados' && elementos().length) {
+    <p><a routerLink="/confirmar-apartado">Confirmar apartado privado (requiere cuenta)</a></p>
+  }
+</section>
+@if (seleccion.aviso()) {
+  <p
+    role="status"
+    class="estado"
+  >
+    {{ seleccion.aviso() }}
+  </p>
+}
+@if (mensaje()) {
+  <p
+    role="status"
+    class="estado"
+  >
+    {{ mensaje() }}
+  </p>
+}
+@if (error()) {
+  <p
+    role="alert"
+    class="estado error"
+  >
+    {{ error() }}
+  </p>
+}
+@if (elementos().length) {
+  <div class="botones-seleccion">
+    <button
+      (click)="cargar()"
+      [disabled]="cargando() || ocupado() !== null"
+    >
+      Actualizar precios y disponibilidad
+    </button>
+    <button
+      (click)="confirmarVacio.set(true)"
+      [disabled]="ocupado() !== null"
+    >
+      Vaciar {{ tipo }}
+    </button>
+  </div>
+  @if (confirmarVacio()) {
+    <div class="estado">
+      <p>¿Quieres eliminar todos los elementos de esta lista?</p>
+      <button (click)="vaciar()">Sí, vaciar</button>
+      <button (click)="confirmarVacio.set(false)">Conservar lista</button>
+    </div>
+  }
+} @else {
+  <p class="estado">Todavía no hay productos en esta lista.</p>
+}
+@if (cargando()) {
+  <p
+    role="status"
+    class="estado"
+  >
+    Consultando productos y precios actuales…
+  </p>
+} @else {
+  @for (item of elementos(); track item.id) {
+    <article class="fila-seleccion">
+      @if (productos()[item.id]; as p) {
+        <a [routerLink]="['/catalogo', p.id]">
+          <img
+            [src]="imagen(p.imagen_url)"
+            [alt]="p.nombre"
+            loading="lazy"
+            (error)="respaldo($event)"
+          />
+        </a>
+        <div>
+          <h2>
+            <a [routerLink]="['/catalogo', p.id]">{{ p.nombre }}</a>
+          </h2>
+          <p>
+            {{ p.precio_unitario | currency: 'MXN' : 'symbol' : '1.2-2' }} MXN / {{ p.unidad }} ·
+            Disponibles: {{ p.existencias }} {{ p.unidad }}
+          </p>
+          <p class="muted">Agregado: {{ item.agregado | date: 'dd/MM/yyyy HH:mm' }}</p>
+          @if (tipo === 'carrito') {
+            <label [for]="'cantidad-' + item.id">Cantidad ({{ p.unidad }})</label>
+            <input
+              [id]="'cantidad-' + item.id"
+              type="number"
+              [(ngModel)]="cantidades[item.id]"
+              [min]="paso(p)"
+              [step]="paso(p)"
+              [max]="p.existencias"
+              [disabled]="ocupado() !== null"
+            />
+            <button
+              (click)="cambiar(item.id)"
+              [disabled]="ocupado() !== null"
+            >
+              Actualizar cantidad
+            </button>
+            @if (disponible(item.id, item.cantidad)) {
+              <p>
+                Importe:
+                <strong>
+                  {{ importe(p, item.cantidad) | currency: 'MXN' : 'symbol' : '1.2-2' }} MXN
+                </strong>
+              </p>
+            } @else {
+              <p class="error estado">
+                La cantidad guardada supera la disponibilidad o no es válida. Ajústala para incluir
+                este producto en el total.
+              </p>
+            }
+          }
+          @if (tipo === 'favoritos') {
+            <button
+              (click)="agregarCarrito(item.id)"
+              [disabled]="ocupado() !== null || !disponible(item.id, 1)"
+            >
+              Agregar 1 {{ p.unidad }} al carrito
+            </button>
+          }
+          @if (tipo === 'apartados') {
+            <p>Cantidad: {{ item.cantidad }} {{ p.unidad }}</p>
+            <p>
+              Fecha límite: {{ item.vence | date: 'dd/MM/yyyy HH:mm:ss' }} ·
+              <strong>{{ vencido(item.vence) ? 'Vencido' : 'Activo (solo local)' }}</strong>
+            </p>
+            @if (!disponible(item.id, item.cantidad)) {
+              <p role="alert">La disponibilidad cambió. Revisa el producto antes de actualizar.</p>
+            }
+            <button
+              (click)="renovar(item.id, item.cantidad)"
+              [disabled]="ocupado() !== null || !disponible(item.id, item.cantidad)"
+            >
+              Validar y renovar 30 minutos
+            </button>
+            <button
+              (click)="agregarCarrito(item.id, item.cantidad)"
+              [disabled]="
+                ocupado() !== null || vencido(item.vence) || !disponible(item.id, item.cantidad)
+              "
+            >
+              Agregar al carrito
+            </button>
+          }
+          <p><a [routerLink]="['/catalogo', item.id]">Ver detalle</a></p>
+        </div>
+      } @else {
+        <div>
+          <h2>Producto #{{ item.id }}</h2>
+          <p role="alert">{{ fallos()[item.id] || 'No se pudo consultar este producto.' }}</p>
+          <p>No se incluye en los importes calculados.</p>
+        </div>
+      }
+      <button
+        (click)="quitar(item.id)"
+        [disabled]="ocupado() !== null"
+        [attr.aria-label]="'Eliminar producto ' + item.id"
+      >
+        Eliminar
+      </button>
+    </article>
+  }
+  @if (tipo === 'carrito' && elementos().length) {
+    <section class="resumen-carrito">
+      <h2>Resumen de tu selección</h2>
+      @if (incompleto()) {
+        <p role="alert">
+          El cálculo es parcial: revisa los productos sin disponibilidad o con errores.
+        </p>
+      }
+      <p>
+        Subtotal:
+        <strong>{{ total() | currency: 'MXN' : 'symbol' : '1.2-2' }} MXN</strong>
+      </p>
+      <p>
+        Total estimado:
+        <strong>{{ total() | currency: 'MXN' : 'symbol' : '1.2-2' }} MXN</strong>
+      </p>
+      <p>
+        No se han calculado envíos ni cargos adicionales. Guardar en el carrito no crea un pedido ni
+        reserva existencias.
+      </p>
+    </section>
+  }
+}

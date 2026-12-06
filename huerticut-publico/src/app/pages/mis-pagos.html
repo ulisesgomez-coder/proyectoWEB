@@ -1,0 +1,53 @@
+<section class="intro">
+  <span class="badge">SIMULACIÓN · SIN DINERO REAL</span>
+  <h1>Mis pagos</h1>
+  <p>Historial de intentos y confirmaciones de tu cuenta.</p>
+</section>
+<button
+  (click)="cargar()"
+  [disabled]="cargando()"
+>
+  Actualizar historial
+</button>
+@if (error()) {
+  <p
+    class="estado error"
+    role="alert"
+  >
+    {{ error() }}
+  </p>
+}
+@if (cargando()) {
+  <p role="status">Consultando pagos…</p>
+}
+@if (lista(); as datos) {
+  @for (p of datos.registros; track p.id) {
+    <article class="estado">
+      <h2>{{ p.folio }} · {{ p.estado }}</h2>
+      <p>{{ p.mensaje }}</p>
+      <p>Serie: {{ p.serie }}</p>
+      <p>Referencia: {{ p.referencia || 'Por confirmar' }}</p>
+      <p>{{ p.metodo }} · {{ p.monto | currency: 'MXN' }} MXN</p>
+      <p>Solicitud: {{ p.creado_en | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
+      <p>
+        Aprobación: {{ p.pagado_en ? (p.pagado_en | date: 'dd/MM/yyyy HH:mm:ss') : 'No aprobada' }}
+      </p>
+      <a [routerLink]="['/pagar', p.orden_id]">Ver operación y estado del pago</a>
+    </article>
+  } @empty {
+    <p class="estado">Todavía no has realizado intentos de pago.</p>
+  }
+  <p>Página {{ datos.paginacion.pagina_actual }} de {{ datos.paginacion.ultima_pagina }}</p>
+  <button
+    (click)="cargar(datos.paginacion.pagina_actual - 1)"
+    [disabled]="cargando() || datos.paginacion.pagina_actual <= 1"
+  >
+    Anterior
+  </button>
+  <button
+    (click)="cargar(datos.paginacion.pagina_actual + 1)"
+    [disabled]="cargando() || datos.paginacion.pagina_actual >= datos.paginacion.ultima_pagina"
+  >
+    Siguiente
+  </button>
+}

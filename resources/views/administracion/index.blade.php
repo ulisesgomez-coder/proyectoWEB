@@ -34,8 +34,9 @@
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
             <!-- Módulo de usuarios -->
+            @can('administrar-cuentas')
             <a
-                href="#"
+                href="{{ route('admin.usuarios.index') }}"
                 class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm hover:border-green-700 hover:shadow-md"
             >
                 <div class="text-4xl">👥</div>
@@ -48,11 +49,12 @@
                     Consulta y registra usuarios del sistema.
                 </p>
 
-                <span class="mt-4 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">
-                    Próximamente
+                <span class="mt-4 inline-block rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-900">
+                    Disponible
                 </span>
             </a>
 
+            @endcan
             <!-- Módulo de huertos -->
             <a
                 href="{{ route('admin.huertos.index') }}"
@@ -79,7 +81,7 @@
 
             <!-- Módulo de productos -->
             <a
-                href="#"
+                href="{{ route('admin.productos.index') }}"
                 class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm hover:border-green-700 hover:shadow-md"
             >
                 <div class="text-4xl">🥕</div>
@@ -92,8 +94,8 @@
                     Consulta y registra productos disponibles.
                 </p>
 
-                <span class="mt-4 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">
-                    Próximamente
+                <span class="mt-4 inline-block rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-900">
+                    Disponible
                 </span>
             </a>
 

@@ -1,0 +1,85 @@
+HuertiCUT — Actividad 5.7: carrito, favoritos y apartados temporales
+
+MECANISMO
+Se utiliza sessionStorage, con la clave huerticut.visitante.selecciones.v1.
+La información es propia de la pestaña y no requiere login ni token.
+Recargar conserva la selección. Cerrar la pestaña normalmente elimina su sesión.
+Algunos navegadores restauran pestañas y su almacenamiento; por eso también
+se verifica un límite explícito de 24 horas desde la creación de la selección.
+Una pestaña abierta desde otra puede comenzar con una copia de sessionStorage;
+después son independientes. No se sincronizan entre navegadores o dispositivos.
+
+INFORMACIÓN GUARDADA
+Versión del formato, fecha de creación, identificadores de producto, cantidades,
+fecha de agregado y vencimiento del apartado. No se guardan contraseñas, datos
+personales, imágenes completas ni objetos completos de productos en esta clave.
+Los nombres, imágenes y precios se recuperan del catálogo público de Laravel.
+Los importes se calculan con el precio consultado y la cantidad seleccionada.
+El indicador del carrito cuenta productos diferentes, no unidades fraccionarias.
+
+LECTURA Y ACTUALIZACIÓN
+Al iniciar, se lee y valida el JSON. Ante datos corruptos se muestra un aviso y se
+inicia una selección vacía. Agregar o modificar consulta de nuevo el producto en
+la API, comprueba la cantidad y escribe la selección en sessionStorage.
+Se permite un máximo de 50 productos diferentes por lista.
+Carrito, favoritos y apartados tienen vistas públicas y contadores dinámicos.
+Cada vista vuelve a consultar productos al abrirse; el botón Actualizar permite
+recuperar precios y existencias recientes. No existe actualización automática de
+precios desde el servidor en tiempo real.
+
+VALIDACIONES
+Cantidades positivas, hasta 1000, tres decimales como máximo y dentro de las
+existencias actuales. Piezas y manojos requieren enteros. Repetir un producto en
+el carrito suma cantidades; favoritos no duplica elementos. Si un producto no
+puede consultarse, se conserva la referencia para eliminarla o reintentar, pero
+no se incluye en el total. Si la cantidad excede la disponibilidad actual, se
+pide corregirla. Los totales son estimados, sin envíos ni cargos adicionales.
+
+APARTADOS
+Un apartado es una selección local durante 30 minutos, no una reserva real del
+inventario. Muestra fecha límite y estado; un temporizador revisa vencimientos
+cada 15 segundos mientras la aplicación está activa. Las pestañas en segundo
+plano pueden retrasar temporizadores; las operaciones vuelven a revisar la hora.
+Los apartados vencidos permanecen visibles, pero dejan de contar como activos.
+Renovar consulta de nuevo la disponibilidad y establece otros 30 minutos.
+Los apartados no realizan escrituras en Laravel ni afectan las existencias.
+
+AUTENTICACIÓN EXISTENTE Y FUTURA INTEGRACIÓN
+La selección temporal se conserva al iniciar o cerrar sesión: pertenece a la
+pestaña del visitante, no a una cuenta. Para dejar una computadora compartida,
+vacía las tres listas o cierra la pestaña. El logout sigue revocando el token y
+limpiando la sesión privada mediante el flujo existente.
+El catálogo y estas operaciones temporales no envían Authorization.
+Los pedidos reales existentes siguen requiriendo Sanctum y verifican propiedad.
+No se realiza checkout del carrito completo en esta actividad: el flujo de
+pedidos de un producto continúa disponible en el detalle.
+En una integración futura, identificadores y cantidades podrán migrarse a
+carritos y favoritos asociados al usuario, con una decisión explícita sobre
+mezclar selecciones. El servidor deberá recalcular precios, verificar stock,
+aplicar autorización y controlar duplicados. Una reserva real requiere control
+de existencias y vencimiento en el servidor, no solamente sessionStorage.
+
+PRUEBAS MANUALES Y EVIDENCIAS
+1. Sin login, abre un producto y agrega una cantidad al carrito.
+2. Abre Carrito, modifica la cantidad, observa subtotal y total; elimina o vacía.
+3. Guarda un favorito y repite: solo debe aparecer una vez. Abre su detalle.
+4. Aparta un producto y comprueba fecha límite y estado activo.
+5. Recarga la página: las listas deben recuperarse.
+6. En Application > Session Storage, revisa la clave de selecciones temporales.
+7. En Network, las consultas al catálogo deben ser GET sin Authorization.
+8. Intenta cantidad cero o superior al stock: debe mostrarse un error.
+9. Prueba el estado vencido después de 30 minutos y la opción de renovar.
+10. Detén la API y actualiza: debe mostrarse el error sin perder las referencias.
+    Vuelve a iniciar la API y actualiza para recuperarlas.
+11. Cambia precio o disponibilidad desde administración y actualiza las listas:
+    deben usar el precio actual o informar que el producto no está disponible.
+12. No se modifican existencias reales al usar estas listas temporales.
+
+ENTREGA PENDIENTE
+Repositorio actualizado, video público de hasta 10 minutos y PDF
+Equipo06_A5_7_Carrito_Sesiones_Cookies.pdf.
+Página 1: portada con asignatura, actividad e integrantes por primer apellido.
+Página 2: únicamente los enlaces al repositorio y al video.
+Anexo: almacenamiento, vistas, datos de API, navegación y repositorio, mostrando
+fecha y hora. Los datos de portada, enlaces y capturas finales deben aportarse
+para elaborar el documento definitivo sin inventar evidencias.

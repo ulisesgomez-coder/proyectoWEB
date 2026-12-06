@@ -197,6 +197,13 @@ class HuertoController extends Controller
     
     }
 
+    public function detallePublico(Huerto $huerto): View
+    {
+        abort_if($huerto->eliminado_en !== null || $huerto->estado !== 'activo', 404);
+
+        return view('catalogo.detalle', ['huerto' => $huerto]);
+    }
+
     public function catalogo(): View
 {
     $huertos = Huerto::query()

@@ -23,3 +23,27 @@ Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
+
+/storage/app/private/pasarela-simulada/
+
+# Datos privados y configuración del equipo
+.env*
+!.env.example
+!.env.production.example
+*.sql
+*.sql.gz
+*.pem
+*.key
+*.p12
+*.pfx
+/storage/app/private/
+/storage/app/public/
+/storage/logs/
+
+/storage/
+/bootstrap/cache/*
+/database/*.sqlite
+/formatos_intercambio/
+/.mcp.json
+/.claude/
+__pycache__/

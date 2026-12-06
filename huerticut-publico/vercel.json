@@ -1,0 +1,12 @@
+{
+  "buildCommand": "PRODUCTION_DEPLOY=1 node tools/write-config.mjs && npm run build",
+  "outputDirectory": "dist/huerticut-publico/browser",
+  "rewrites": [{"source": "/((?!.*\\.).*)", "destination": "/index.html"}],
+  "headers": [
+    {"source": "/config.js", "headers": [{"key": "Cache-Control", "value": "no-store"}]},
+    {"source": "/(.*)", "headers": [
+      {"key": "X-Content-Type-Options", "value": "nosniff"},
+      {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}
+    ]}
+  ]
+}
