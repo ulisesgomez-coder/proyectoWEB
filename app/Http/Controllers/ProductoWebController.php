@@ -68,7 +68,8 @@ class ProductoWebController extends Controller
         }
         unset($datos['imagen']);
         if ($request->hasFile('imagen')) {
-            $datos['ruta_imagen'] = $request->file('imagen')->store('productos', 'public');
+            $datos['ruta_imagen'] = app(\App\Services\ImagenCloudinary::class)
+            ->subir($request->file('imagen'), 'productos');
         }
         DB::transaction(function () use ($datos, $id) {
             $producto = $id ? Producto::whereNull('eliminado_en')->lockForUpdate()->findOrFail($id) : new Producto();

@@ -154,7 +154,7 @@
                             <div class="flex items-center gap-3">
                                 @if ($huerto->ruta_imagen)
                                     <img
-                                        src="{{ asset('storage/'.$huerto->ruta_imagen) }}"
+                                        src="{{ (str_starts_with($huerto->ruta_imagen ?? '', 'https://') ? $huerto->ruta_imagen : asset('storage/'.$huerto->ruta_imagen)) }}"
                                         alt="Imagen de {{ $huerto->nombre }}"
                                         width="80"
                                         height="60"

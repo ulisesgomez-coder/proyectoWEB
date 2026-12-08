@@ -19,8 +19,12 @@ class ProductoCatalogoResource extends JsonResource
             'fecha_cosecha' => $this->fecha_cosecha?->format('Y-m-d'),
             'disponible_hasta' => $this->disponible_hasta?->format('Y-m-d'),
             'imagen_url' => $this->ruta_imagen
-                                        ? asset('storage/'.$this->ruta_imagen)
-                                        : null,
+                ? (
+                    str_starts_with($this->ruta_imagen, 'https://')
+                        ? $this->ruta_imagen
+                        : asset('storage/'.$this->ruta_imagen)
+                )
+                : null,
             'huerto' => $this->huerto ? [
                 'id' => (int) $this->huerto->id,
                 'nombre' => $this->huerto->nombre,

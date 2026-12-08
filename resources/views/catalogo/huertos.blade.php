@@ -44,7 +44,7 @@
                             style="display: block; width: 100%; height: 100%;"
                         >
                         <img
-                            src="{{ asset('storage/'.$huerto->ruta_imagen) }}"
+                            src="{{ (str_starts_with($huerto->ruta_imagen ?? '', 'https://') ? $huerto->ruta_imagen : asset('storage/'.$huerto->ruta_imagen)) }}"
                             alt="Imagen de {{ $huerto->nombre }}"
                             style="width: 100%; height: 100%; object-fit: cover; object-position: center;"
                         >

@@ -12,7 +12,7 @@
 
         @if ($huerto->ruta_imagen)
             <img
-                src="{{ asset('storage/'.$huerto->ruta_imagen) }}"
+                src="{{ (str_starts_with($huerto->ruta_imagen ?? '', 'https://') ? $huerto->ruta_imagen : asset('storage/'.$huerto->ruta_imagen)) }}"
                 alt="Imagen de {{ $huerto->nombre }}"
                 class="mb-6 rounded-lg"
                 style="width: 100%; max-height: 520px; object-fit: contain;"

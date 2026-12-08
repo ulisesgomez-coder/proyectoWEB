@@ -27,8 +27,12 @@ class ProductoResource extends JsonResource
             ] : null,
             'ruta_imagen' => $this->ruta_imagen,
             'imagen_url' => $this->ruta_imagen
-                                        ? asset('storage/'.$this->ruta_imagen)
-                                        : null,
+                ? (
+                    str_starts_with($this->ruta_imagen, 'https://')
+                        ? $this->ruta_imagen
+                        : asset('storage/'.$this->ruta_imagen)
+                )
+                : null,
             'creado_en' => $this->creado_en?->toIso8601String(),
             'actualizado_en' => $this->actualizado_en?->toIso8601String(),
         ];

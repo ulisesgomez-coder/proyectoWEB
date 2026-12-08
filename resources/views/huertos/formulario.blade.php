@@ -230,7 +230,7 @@
                             </p>
 
                             <img
-                                src="{{ asset('storage/'.$huerto->ruta_imagen) }}"
+                                src="{{ (str_starts_with($huerto->ruta_imagen ?? '', 'https://') ? $huerto->ruta_imagen : asset('storage/'.$huerto->ruta_imagen)) }}"
                                 alt="Imagen de {{ $huerto->nombre }}"
                                 width="200"
                                 height="130"
@@ -265,7 +265,7 @@
                     ></p>
                 </div>
 
-                <!-- Descripción -->    
+                <!-- Descripción -->
                 <div class="md:col-span-2">
                     <label for="descripcion" class="mb-2 block font-semibold">
                         Descripción
