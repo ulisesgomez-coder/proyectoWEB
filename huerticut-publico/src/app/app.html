@@ -1,0 +1,104 @@
+<header>
+  <a
+    class="marca"
+    routerLink="/catalogo"
+  >
+    🌱 HuertiCUT
+  </a>
+  <nav aria-label="Navegación principal">
+    <a
+      routerLink="/catalogo"
+      routerLinkActive="actual"
+    >
+      Catálogo
+    </a>
+    <a
+      routerLink="/comunidad"
+      routerLinkActive="actual"
+    >
+      Nuestra comunidad
+    </a>
+    <a
+      routerLink="/carrito"
+      routerLinkActive="actual"
+    >
+      Carrito ({{ selecciones.numeroCarrito() }})
+    </a>
+    <a
+      routerLink="/favoritos"
+      routerLinkActive="actual"
+    >
+      Favoritos ({{ selecciones.numeroFavoritos() }})
+    </a>
+    <a
+      routerLink="/apartados"
+      routerLinkActive="actual"
+    >
+      Apartados locales ({{ selecciones.numeroApartados() }})
+    </a>
+    @if (sesion.sesion()) {
+      <a
+        routerLink="/mis-pagos"
+        routerLinkActive="actual"
+      >
+        Mis pagos
+      </a>
+      <a
+        routerLink="/panel"
+        routerLinkActive="actual"
+      >
+        Mi panel
+      </a>
+      <a
+        routerLink="/mis-apartados"
+        routerLinkActive="actual"
+      >
+        Mis apartados privados
+      </a>
+      <a
+        routerLink="/mis-pedidos"
+        routerLinkActive="actual"
+      >
+        Mis pedidos
+      </a>
+      <a
+        routerLink="/mi-cuenta"
+        routerLinkActive="actual"
+      >
+        Mi cuenta
+      </a>
+      <button
+        (click)="salir()"
+        [disabled]="cerrando()"
+      >
+        {{ cerrando() ? 'Cerrando…' : 'Cerrar sesión' }}
+      </button>
+    } @else {
+      <a
+        routerLink="/registro"
+        routerLinkActive="actual"
+      >
+        Crear cuenta
+      </a>
+      <a
+        routerLink="/login"
+        routerLinkActive="actual"
+      >
+        Iniciar sesión
+      </a>
+    }
+  </nav>
+</header>
+@if (errorSalida()) {
+  <p
+    class="estado error"
+    role="alert"
+  >
+    {{ errorSalida() }}
+  </p>
+}
+<main><router-outlet /></main>
+<footer>
+  HuertiCUT · Del huerto a tu mesa
+  <span>Equipo 06 · Gomez Guzman Jonathan Ulises · Gomez Salcedo Sonia</span>
+</footer>

@@ -148,34 +148,18 @@ class HuertoController extends Controller
                 $huerto->save();
 
                 if ($request->hasFile('imagen')) {
-                    $imagen = $request->file('imagen');
-
-                    $extension = $imagen->extension();
-
-                    $nombreArchivo = "Huerto_{$huerto->id}_1.{$extension}";
-
-                    $rutaImagen = 'huertos/'.$nombreArchivo;
-
-                    $resultado = $imagen->storeAs(
-                        'huertos',
-                        $nombreArchivo,
-                        'public'
-                    );
-
-                    if ($resultado === false) {
-                        throw new RuntimeException(
-                            'No se pudo guardar la imagen.'
-                        );
-                    }
+                    $rutaImagen = app(\App\Services\ImagenCloudinary::class)
+                        ->subir($request->file('imagen'), 'huertos');
 
                     $huerto->ruta_imagen = $rutaImagen;
                     $huerto->save();
                 }
+
             });
         } catch (Throwable $error) {
             report($error);
 
-            if ($rutaImagen !== null) {
+            if ($rutaImagen !== null && !str_starts_with($rutaImagen, 'https://')) {
                 try {
                     Storage::disk('public')->delete($rutaImagen);
                 } catch (Throwable $errorArchivo) {
@@ -195,6 +179,13 @@ class HuertoController extends Controller
             ->with('exito', 'El huerto se registró correctamente.');
 
     
+    }
+
+    public function detallePublico(Huerto $huerto): View
+    {
+        abort_if($huerto->eliminado_en !== null || $huerto->estado !== 'activo', 404);
+
+        return view('catalogo.detalle', ['huerto' => $huerto]);
     }
 
     public function catalogo(): View
@@ -288,27 +279,13 @@ public function update(Request $request, Huerto $huerto): RedirectResponse
 
     try {
         if ($request->hasFile('imagen')) {
-            $imagen = $request->file('imagen');
 
-            $carpeta = 'huertos/'.\Illuminate\Support\Str::uuid();
+        $rutaNueva = app(\App\Services\ImagenCloudinary::class)
+            ->subir($request->file('imagen'), 'huertos');
 
-            $nombreArchivo = 'Huerto_'.$huerto->id.'_1.'
-                .$imagen->extension();
+        $datos['ruta_imagen'] = $rutaNueva;
 
-            $rutaNueva = $carpeta.'/'.$nombreArchivo;
-
-            $resultado = $imagen->storeAs(
-                $carpeta,
-                $nombreArchivo,
-                'public'
-            );
-
-            if ($resultado === false) {
-                throw new RuntimeException('No se pudo guardar la imagen.');
             }
-
-            $datos['ruta_imagen'] = $rutaNueva;
-        }
 
         DB::transaction(function () use ($huerto, $datos) {
             $huerto->nombre = $datos['nombre'];
@@ -328,7 +305,7 @@ public function update(Request $request, Huerto $huerto): RedirectResponse
     } catch (Throwable $error) {
         report($error);
 
-        if ($rutaNueva !== null) {
+        if ($rutaNueva !== null && !str_starts_with($rutaNueva, 'https://')) {
             try {
                 Storage::disk('public')->delete($rutaNueva);
             } catch (Throwable $errorArchivo) {
@@ -502,7 +479,10 @@ public function update(Request $request, Huerto $huerto): RedirectResponse
                     fn ($ruta) => preg_match($patron, basename($ruta)) === 1
                 );
 
-            if ($registro->ruta_imagen) {
+            if (
+                $registro->ruta_imagen
+                && !str_starts_with($registro->ruta_imagen, 'https://')
+            ) {
                 $rutas->push($registro->ruta_imagen);
             }
 

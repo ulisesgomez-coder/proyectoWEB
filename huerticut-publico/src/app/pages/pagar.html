@@ -1,0 +1,131 @@
+<section class="cuenta-form perfil">
+  <span class="badge">SIMULACIÓN de PAGOS y COBROS</span>
+  <h1>{{ stripe ? 'Pago con Stripe Test' : 'Pago de prueba local' }}</h1>
+  <p>Metodo de pago simulada.</p>
+  @if (error()) {
+    <p
+      class="estado error"
+      role="alert"
+    >
+      {{ error() }}
+    </p>
+  }
+  @if (cargando()) {
+    <p role="status">Consultando la operación…</p>
+  }
+  @if (datos(); as d) {
+    <h2>{{ d.operacion.folio }}</h2>
+    <p>Estado de la operación: {{ d.operacion.estado }}</p>
+    <p>
+      Total confirmado por la API:
+      <strong>{{ d.operacion.total | currency: 'MXN' }} MXN</strong>
+    </p>
+    @for (item of d.operacion.detalles; track item.producto_id) {
+      <p>
+        {{ item.nombre_producto }} · {{ item.cantidad }} {{ item.unidad }} ·
+        {{ item.total_partida | currency: 'MXN' }} MXN
+      </p>
+    }
+    @if (pago(); as p) {
+      <section
+        class="estado"
+        aria-live="polite"
+      >
+        <h2>Pago {{ p.estado }}</h2>
+        <p>{{ p.mensaje }}</p>
+        <p>Serie: {{ p.serie }}</p>
+        <p>Referencia de la pasarela: {{ p.referencia || 'Por confirmar' }}</p>
+        <p>Método: {{ p.metodo }} · {{ p.monto | currency: 'MXN' }} MXN</p>
+        <p>Solicitud: {{ p.creado_en | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
+        @if (p.pagado_en) {
+          <p>Fecha y hora de aprobación: {{ p.pagado_en | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
+        }
+        @if (p.estado === 'procesando') {
+          <p>
+            El resultado todavía no está confirmado. Se mantiene la reserva para evitar cancelar una
+            operación cuyo pago podría haberse aprobado.
+          </p>
+          <button
+            (click)="consultar()"
+            [disabled]="enviando()"
+          >
+            Consultar y conciliar este mismo pago
+          </button>
+        }
+      </section>
+    }
+    @if (stripe && ['pendiente', 'procesando_pago'].includes(d.operacion.estado)) {
+      <p>
+        Serás dirigido a Stripe Checkout en modo Test. Al regresar, consulta el estado del pago.
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          [(ngModel)]="acepto"
+        />
+        Confirmo el pedido y el monto.
+      </label>
+      <button
+        (click)="abrirStripe()"
+        [disabled]="enviando() || !acepto"
+      >
+        Abrir Stripe Checkout Test
+      </button>
+    }
+    @if (!stripe && d.operacion.estado === 'pendiente') {
+      <form (ngSubmit)="pagar()">
+        <label for="metodo-pago">Método de pago simulado</label>
+        <select
+          id="metodo-pago"
+          name="metodo"
+          [(ngModel)]="metodo"
+          [disabled]="enviando() || bloqueado()"
+        >
+          <option value="tarjeta">Tarjeta de prueba</option>
+          <option value="transferencia">Transferencia de prueba</option>
+        </select>
+        <label for="instrumento-pago">Instrumento del simulador</label>
+        <select
+          id="instrumento-pago"
+          name="instrumento"
+          [(ngModel)]="instrumento"
+          [disabled]="enviando() || bloqueado()"
+        >
+          <option value="aprobacion">Prueba con aprobación</option>
+          <option value="rechazo">Prueba con rechazo</option>
+          <option value="sin_fondos">Prueba sin fondos suficientes</option>
+        </select>
+        <label>
+          <input
+            type="checkbox"
+            name="acepto"
+            [(ngModel)]="acepto"
+            [disabled]="enviando()"
+          />
+          Confirmo esta operación de prueba.
+        </label>
+        <button
+          type="submit"
+          [disabled]="enviando() || !acepto"
+        >
+          {{ enviando() ? 'Consultando la pasarela…' : 'Enviar pago simulado' }}
+        </button>
+      </form>
+    } @else if (!['pendiente', 'pagado', 'procesando_pago'].includes(d.operacion.estado)) {
+      <p class="estado">
+        Esta operación no admite pagos porque su estado es {{ d.operacion.estado }}.
+      </p>
+    }
+  }
+  <div class="botones-seleccion">
+    <button
+      (click)="actualizar()"
+      [disabled]="enviando() || cargando()"
+    >
+      Actualizar información
+    </button>
+    <a routerLink="/mis-pagos">Mis pagos</a>
+    <a routerLink="/mis-pedidos">Mis pedidos</a>
+    <a routerLink="/mis-apartados">Mis apartados</a>
+  </div>
+</section>

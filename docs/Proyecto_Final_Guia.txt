@@ -1,0 +1,229 @@
+HUERTICUT — PROYECTO FINAL
+Equipo 06
+Gomez Guzman Jonathan Ulises
+Gomez Salcedo Sonia
+Fecha de preparación: 5 de diciembre de 2026
+
+ESTADO REAL
+El código está preparado e instalado localmente. Usuarios y Productos ya tienen
+pantallas en el panel Laravel. Google, reCAPTCHA, Cloudinary y Stripe requieren
+crear sus cuentas y configurar credenciales antes de usarse en vivo.
+No se ha publicado una URL de producción. No se han hecho cobros reales.
+El proyecto final no debe darse por terminado hasta verificar las cuatro APIs
+con las cuentas del equipo y abrir el sitio desde su URL pública.
+
+1. LO QUE YA PUEDES PROBAR LOCALMENTE
+
+Panel: http://127.0.0.1:8000/administracion
+Usuarios: http://127.0.0.1:8000/administracion/usuarios
+Productos: http://127.0.0.1:8000/administracion/productos
+
+Usa un administrador nivel 3 para ambos módulos.
+Usuarios permite registrar y editar clientes, cambiar su estado y consultar
+administradores. No muestra contraseñas. Desactivar o cambiar credenciales de
+un cliente revoca sus tokens existentes. La creación asigna el rol cliente.
+La edición de niveles de administradores permanece en la API administrativa
+existente; esta nueva pantalla solo muestra esos administradores en consulta.
+
+Productos permite consultar, buscar, registrar, editar y retirar del catálogo.
+Retirar hace borrado lógico y conserva el historial de pedidos.
+Nivel 1 consulta; niveles 2 y 3 crean/editan; nivel 3 retira productos.
+Los formularios tienen protección CSRF. Los cambios quedan auditados.
+Las existencias son las disponibles: no incluyen unidades ya reservadas.
+Las imágenes de productos de este formulario siguen en el almacenamiento local;
+la integración Cloudinary del proyecto final corresponde al avatar del cliente.
+
+2. CUENTAS QUE FALTAN
+
+A. Cloudinary: crear una cuenta y obtener cloud name, API key y API secret.
+   Sitio: https://cloudinary.com/
+B. Google Cloud: crear proyecto, pantalla de consentimiento y cliente OAuth Web.
+   Consola: https://console.cloud.google.com/
+C. reCAPTCHA: registrar sitio de tipo v2, casilla «No soy un robot».
+   Consola: https://www.google.com/recaptcha/admin/create
+D. Stripe: crear cuenta y utilizar exclusivamente modo Test/Sandbox.
+   Sitio: https://dashboard.stripe.com/register
+E. Hosting: Railway para Laravel/MySQL y Vercel para Angular.
+   Sitios: https://railway.com/ y https://vercel.com/
+   Revisa el plan y el costo antes de contratar recursos.
+
+No pegar claves secretas en el chat, en Angular, en capturas ni en Git.
+Las claves secretas se escriben en .env del backend o en variables del hosting.
+
+3. CONFIGURACIÓN LOCAL, EN ORDEN
+
+Backend: C:\proyectos\mi-proyecto\.env
+Frontend: C:\proyectos\huerticut-publico\public\config.js
+Los dos archivos contienen cosas distintas: config.js es PÚBLICO.
+
+PRIMERO CLOUDINARY
+En .env:
+CLOUDINARY_CLOUD_NAME=valor_de_tu_cuenta
+CLOUDINARY_API_KEY=valor_de_tu_cuenta
+CLOUDINARY_API_SECRET=valor_secreto
+En config.js: cloudinaryEnabled: true
+Ejecutar php artisan config:clear desde el backend y recargar Angular.
+Cliente autenticado > Mi cuenta > Cambiar avatar.
+La imagen viaja a Laravel, luego a Cloudinary mediante firma; se guarda la URL
+transformada (320x320, recorte, calidad y formato automáticos).
+La API acepta JPG, PNG y WebP, máximo 4 MB. No recibe contraseñas de Cloudinary
+desde Angular. El cliente solo puede modificar su propio avatar.
+
+DESPUÉS GOOGLE
+En Google Cloud configurar OAuth tipo Aplicación Web y añadir como redirección:
+http://127.0.0.1:8000/oauth/google/callback
+Si la aplicación de consentimiento está en pruebas, agregar ambos integrantes
+como usuarios de prueba.
+En .env:
+FRONTEND_URL=http://localhost:4201
+GOOGLE_ENABLED=true
+GOOGLE_CLIENT_ID=identificador
+GOOGLE_CLIENT_SECRET=secreto
+GOOGLE_REDIRECT_URI=http://127.0.0.1:8000/oauth/google/callback
+En config.js: googleEnabled: true
+Limpiar configuración y recargar Angular. Aparece Continuar con Google.
+
+Socialite valida state, obtiene el perfil verificado y crea o recupera la cuenta
+por el identificador de Google. Después se intercambia un código de un solo uso
+por el token Sanctum. El intercambio exige el verificador del mismo navegador.
+Nunca se coloca el token Sanctum en la URL.
+Si el correo ya existe como cuenta local sin vinculación, se pide utilizar la
+contraseña. No se vincula automáticamente solo porque el correo coincida.
+Para demostrar el registro social, utilizar una cuenta Google todavía no
+registrada como cliente local.
+
+DESPUÉS RECAPTCHA
+Registrar localhost y 127.0.0.1 como dominios de prueba autorizados.
+En .env:
+RECAPTCHA_ENABLED=true
+RECAPTCHA_SECRET=clave_secreta
+RECAPTCHA_HOSTS=localhost,127.0.0.1
+En config.js: recaptchaSiteKey: 'clave_publica_del_sitio'
+El formulario Registro muestra la casilla. Laravel comprueba el token con Google
+y verifica el hostname. Sin respuesta válida no se registra el cliente.
+Si corriges un formulario después de enviarlo, usa Reiniciar verificación:
+las respuestas de reCAPTCHA son de un solo uso y caducan.
+En producción el registro falla de forma segura si reCAPTCHA está desactivado.
+
+DESPUÉS STRIPE TEST
+En .env:
+STRIPE_ENABLED=true
+STRIPE_SECRET=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+En config.js: stripeEnabled: true
+Este flujo solo acepta claves sk_test_, nunca sk_live_.
+No necesita una clave publicable en Angular: utiliza el SDK PHP y Stripe Checkout
+alojado por Stripe. La pantalla de la pasarela recoge los datos de prueba.
+El monto proviene del pedido guardado. Importe mínimo del flujo: $10 MXN.
+
+Para webhook local, instalar Stripe CLI y autenticarla en tu cuenta. Ejecutar:
+stripe listen --events checkout.session.completed,checkout.session.expired --forward-to http://127.0.0.1:8000/api/v1/stripe/webhook
+Copiar el secreto whsec_ que devuelve únicamente en .env.
+No utilizar el secreto local del CLI como secreto del endpoint de producción.
+
+Abrir pedido pendiente > Pagar > confirmar monto > Abrir Stripe Checkout Test.
+Usar los datos de prueba de la documentación oficial de Stripe, nunca una tarjeta
+real. Al volver, consultar el estado si el webhook aún no ha llegado.
+La URL de éxito por sí sola NO aprueba pagos: la API valida la firma del webhook
+o consulta el estado de la sesión directamente a Stripe.
+Una sesión abierta mantiene el pedido en procesando_pago. Volver con Cancelar
+no cancela el pedido automáticamente. La misma sesión puede reabrirse.
+Cuando Stripe confirma la expiración, se libera el intento para volver a pagar;
+los apartados vencidos se procesan conforme a su vencimiento.
+
+4. ARCHIVOS DE PUBLICACIÓN PREPARADOS
+
+Backend C:\proyectos\mi-proyecto:
+Dockerfile, .dockerignore, railway.json, deploy/apache.conf, deploy/start.sh,
+.env.production.example.
+
+Frontend C:\proyectos\huerticut-publico:
+vercel.json, tools/write-config.mjs, .env.production.example, public/config.js.
+
+Docker no está instalado en este equipo: todavía NO se ha ejecutado la construcción
+del contenedor. Las compilaciones de Angular y los tests PHP son verificaciones
+locales, no sustituyen el primer build y las pruebas en el hosting.
+
+5. PUBLICAR EN RAILWAY Y VERCEL
+
+Crear repositorios privados separados para backend y frontend, sin subir .env,
+contraseñas, claves o respaldos SQL. Instalar/conectar las cuentas del equipo.
+
+Railway:
+- Crear servicio MySQL y servicio para el backend desde su repositorio.
+- Utilizar el Dockerfile preparado; el servidor escucha en 8080.
+- Configurar variables tomando .env.production.example como lista, no como
+  valores ya completos. Generar una APP_KEY propia para ese ambiente y conservarla.
+- Usar las credenciales privadas de MySQL proporcionadas por Railway.
+- Configurar Pre-deploy Command: php artisan migrate --force
+- Crear volumen persistente para /var/www/html/storage/app/public para imágenes
+  de huertos/productos que permanecen en disco; Cloudinary guarda los avatares.
+- Generar dominio HTTPS y comprobar /up y /api/v1/estado.
+- En la consola del contenedor ejecutar php artisan huerticut:crear-admin.
+  Pide datos y contraseña oculta; crea una cuenta nueva y el rol cliente.
+- No importa tus datos locales automáticamente. Registrar datos de demostración
+  o acordar una migración controlada de datos e imágenes; no ejecutar migrate:fresh.
+- Para expiraciones sin visitas, configurar un proceso programado para ejecutar
+  php artisan apartados:expirar cada minuto.
+
+Vercel:
+- Importar el repositorio huerticut-publico.
+- El archivo vercel.json define compilación y salida dist/huerticut-publico/browser.
+- Configurar PUBLIC_API_BASE con la URL HTTPS de Laravel terminada en /api/v1/client.
+- Configurar PUBLIC_GOOGLE_ENABLED=true, PUBLIC_CLOUDINARY_ENABLED=true,
+  PUBLIC_STRIPE_ENABLED=true y PUBLIC_RECAPTCHA_SITE_KEY con la clave pública.
+- El build se detiene si faltan estos valores: evita publicar una entrega final
+  que siga apuntando a localhost o sin las integraciones obligatorias.
+- Publicar y verificar acceso directo a /catalogo, /login y /mis-pedidos.
+
+Actualizar las URLs definitivas:
+- Backend: APP_URL, FRONTEND_URL y CORS_ALLOWED_ORIGINS con los dominios exactos.
+- Google: callback HTTPS del backend en la consola y GOOGLE_REDIRECT_URI.
+- reCAPTCHA: dominio público del frontend, RECAPTCHA_HOSTS y claves correspondientes.
+- Stripe: endpoint HTTPS /api/v1/stripe/webhook en modo Test, eventos
+  checkout.session.completed y checkout.session.expired. Guardar su whsec_ propio.
+- SESSION_SECURE_COOKIE=true, APP_DEBUG=false, APP_ENV=production.
+- Redeploy de ambos proyectos al cambiar las variables.
+
+Comprobación sin mostrar secretos:
+php artisan huerticut:verificar-produccion
+Que esta comprobación diga OK no prueba las credenciales: después se debe hacer
+una operación real contra cada proveedor en modo de prueba.
+
+6. EVIDENCIAS Y PRESENTACIÓN
+
+El video debe grabarse durante la evaluación, no antes, conforme a la consigna.
+Preparar y ensayar este recorrido:
+1. Pantalla completa, fecha/hora visibles y nombres del equipo en el pie.
+2. Abrir URL pública, recargar una ruta directamente y mostrar catálogo/detalle.
+3. Registrarse usando reCAPTCHA y demostrar inicio de sesión con Google.
+4. Mi cuenta > subir avatar; mostrar imagen y URL de Cloudinary en Network.
+5. Carrito > cantidades > confirmar pedido > Stripe Test > resultado pagado.
+6. Mostrar Mis pagos con serie, referencia, fecha/hora y monto.
+7. En Network mostrar peticiones a la API propia con Authorization: Bearer
+   ocultando su valor; mostrar peticiones a Google, imágenes de Cloudinary y
+   Checkout de Stripe. Las llamadas secretas de Laravel a terceros se ejecutan
+   en el servidor, no aparecen como solicitudes del navegador.
+8. Sin sesión, intentar URL privada; cliente B no debe consultar pedidos de A.
+9. Panel administrativo: demostrar Usuarios y Productos disponibles.
+
+7. QUÉ SE PROBÓ Y QUÉ FALTA
+
+Pruebas locales: módulos administrativos, permisos, hash de contraseña,
+revocación de tokens, auditoría, inventario, propietario del pago, monto desde
+el servidor, firma de webhook, duplicados, ticket OAuth de un uso, validación
+reCAPTCHA y subida firmada a Cloudinary. Para proveedores se usan dobles de
+prueba/respuestas controladas. No equivalen a una prueba con las cuentas reales.
+
+Pendiente obligatorio: cuentas, credenciales, llamadas en vivo a los proveedores,
+build del contenedor, despliegue público, datos de demostración en la nube,
+prueba completa desde otro dispositivo y grabación en la evaluación.
+
+8. DOCUMENTACIÓN OFICIAL CONSULTADA
+
+Socialite: https://laravel.com/docs/12.x/socialite
+reCAPTCHA: https://developers.google.com/recaptcha/docs/verify
+Cloudinary: https://cloudinary.com/documentation/image_upload_api_reference
+Stripe: https://docs.stripe.com/checkout/fulfillment
+Railway Docker: https://docs.railway.com/guides/dockerfiles
+Railway migraciones previas: https://docs.railway.com/guides/pre-deploy-command

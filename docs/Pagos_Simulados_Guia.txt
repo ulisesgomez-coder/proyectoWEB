@@ -1,0 +1,170 @@
+HuertiCUT — Pagos simulados por HTTP
+Equipo 06 | Implementación y pruebas: 4 de diciembre de 2026
+
+Esta integración es una simulación educativa local. No utiliza cuentas externas,
+tarjetas reales ni dinero real. No es una integración con Stripe, PayPal o Mercado Pago.
+
+1. INICIAR
+
+Mantener Laravel y Angular ejecutándose como en las actividades anteriores.
+En otra terminal de VS Code:
+
+cd C:\proyectos\mi-proyecto
+.\tools\iniciar_pasarela.cmd
+
+La pasarela escucha en http://127.0.0.1:8091.
+Si ya está ejecutándose, no iniciar otra instancia.
+Comprobación pública: http://127.0.0.1:8091/salud
+Detenerla con Ctrl+C en su terminal.
+
+La migración 2026_12_04_000001_ampliar_transacciones_pago.php ya fue aplicada
+durante la implementación. Amplía transacciones y conserva los registros existentes.
+
+2. PRIMER PAGO
+
+Entrar a http://localhost:4201 e iniciar sesión como cliente.
+Crear o abrir un pedido pendiente en Mis pedidos, abrir el detalle y elegir pagar.
+También se puede pagar un apartado vigente desde Mis apartados.
+Seleccionar Tarjeta de prueba o Transferencia de prueba.
+Elegir Prueba con aprobación, marcar Confirmo esta operación de prueba y enviar.
+Resultado: pago aprobado, pedido pagado, serie TXN-, referencia SIM- y fecha/hora.
+Abrir Mis pagos para consultar el historial privado.
+
+3. ARQUITECTURA Y PASARELA
+
+Nombre: HuertiCUT Simulada (servicio local de práctica).
+Angular --HTTP con Bearer--> Laravel --HTTP con clave interna--> Simulador.
+Angular no llama al simulador ni accede a la base de datos.
+
+Servicios de la pasarela:
+GET /salud: disponibilidad, sin datos privados.
+POST /pagos: aprobación, rechazo, fondos insuficientes y consulta idempotente.
+Repetir la misma serie y el mismo contenido devuelve exactamente el resultado guardado.
+Reutilizar la serie con otro contenido devuelve 409.
+
+Laravel envía: serie, orden_id, monto, moneda MXN, metodo e instrumento de prueba.
+El simulador devuelve: esos identificadores, estado, referencia, codigo, mensaje
+y pagado_en (fecha y hora, únicamente cuando se aprueba).
+
+La clave interna se genera al iniciar el simulador en:
+C:\proyectos\mi-proyecto\storage\app\private\pasarela-simulada\clave.txt
+Sus resultados se conservan en transacciones.sqlite en la misma carpeta.
+Esa carpeta está excluida de Git. No mostrar la clave en evidencias.
+Laravel solo permite esta integración en ambiente local/testing y con URL loopback.
+
+4. REGISTRO Y SEGURIDAD
+
+Tabla principal: transacciones. Cada intento tiene ID, usuario_id, orden_id,
+serie, clave_operacion, metodo, monto, moneda, estado, referencia,
+respuesta_pasarela, creado_en, actualizado_en y pagado_en.
+pagado_en almacena conjuntamente fecha y hora; se muestra en hora local en Angular.
+El folio PED-/APT- identifica la operación; TXN- identifica el intento de pago.
+
+El usuario proviene del token Sanctum. El monto proviene de ordenes.total.
+La API rechaza campos añadidos como monto, usuario_id, estado, serie o referencia.
+Valida propiedad, existencia, estado pendiente, monto positivo y datos completos.
+Un pago aprobado cambia la operación a pagado y no descuenta inventario otra vez.
+Una operación pagada no se puede cancelar con la cancelación normal de pedidos.
+
+Cada intento se guarda antes de llamar por HTTP al simulador. La clave del intento,
+el bloqueo de filas y la serie estable evitan duplicados.
+El historial se filtra por el usuario autenticado, no por un ID enviado por Angular.
+
+5. ERRORES Y CONFIRMACIÓN
+
+Pago rechazado / fondos insuficientes: la operación sigue pendiente y permite otro
+intento. Si el apartado ya venció al terminar, se aplica su expiración normal.
+Sin conexión o respuesta no verificable: pago procesando y operación procesando_pago.
+Se conserva la reserva. Iniciar nuevamente el simulador y usar
+Consultar y conciliar este mismo pago. No se crea otro cobro ni se supone rechazo.
+Esta conciliación es manual; no hay conciliación periódica automática.
+No se implementan cobros reales, devoluciones ni reembolsos.
+
+Un HTTP 200 indica que se procesó la consulta: revisar data.estado para distinguir
+aprobado, rechazado o procesando. No significa siempre pago aprobado.
+401: falta token o token inválido. 403: operación/pago ajeno.
+404: no existe. 409: estado incompatible o clave reutilizada incorrectamente.
+422: solicitud inválida o manipulación de campos.
+
+6. ENDPOINTS PRIVADOS
+
+Base: http://127.0.0.1:8000/api/v1/client
+Authorization: Bearer TOKEN_DEL_CLIENTE
+Accept: application/json
+
+GET  /operaciones/ID_PEDIDO/pago
+POST /pagos
+GET  /pagos?page=1
+GET  /pagos/ID_PAGO
+POST /pagos/ID_PAGO/confirmar
+
+Ejemplo de POST /pagos (sustituir orden_id por uno propio pendiente):
+{
+  "orden_id": 1,
+  "metodo": "tarjeta",
+  "instrumento_prueba": "aprobacion",
+  "clave_operacion": "c9100000-0000-4000-8000-000000000001"
+}
+Instrumentos: aprobacion, rechazo, sin_fondos.
+Usar un UUID nuevo para cada intento distinto; conservarlo al reintentar el mismo.
+POST /pagos/ID_PAGO/confirmar utiliza cuerpo {}.
+
+7. EVIDENCIAS MANUALES IMPORTANTES
+
+A. Cliente A paga pedido propio: mostrar total, confirmación, aprobación, serie,
+   referencia, fecha/hora; mostrar pedido pagado y Mis pagos.
+B. En otro pedido pendiente elegir rechazo y después sin_fondos: mostrar los mensajes
+   y que la operación no queda pagada.
+C. Repetir la solicitud aprobada con la misma clave: mismo ID de pago, sin duplicado.
+   Con otra clave para el pedido ya pagado: 409.
+D. Cliente B intenta consultar o pagar el pedido de A: 403 y no se crea transacción.
+E. Sin token: 401. Agregar monto: 1 o usuario_id al cuerpo: 422.
+F. Detener solo el simulador, intentar pagar y mostrar procesando. Reiniciarlo y
+   conciliar el mismo intento: queda aprobado con una sola transacción.
+
+No confundir estas instrucciones manuales con las pruebas automatizadas ejecutadas.
+No se hicieron solicitudes desde Postman en esta implementación.
+
+8. VERIFICACIÓN AUTOMATIZADA REALIZADA
+
+Laravel: 15 pruebas de pagos (incluye HTTP real al simulador local) y 18 de pedidos.
+Angular: 62 pruebas, incluyendo 7 nuevas de pagos.
+Simulador: 4 pruebas HTTP con almacenamiento temporal.
+Compilación de producción de Angular: correcta.
+Las pruebas Laravel usan SQLite en memoria, no pedidos reales de la base del proyecto.
+
+Repetir pruebas desde C:\proyectos\mi-proyecto:
+$env:PROBAR_PASARELA_HTTP='1'
+php artisan test --filter='PagosClienteTest|PedidosClienteTest' --compact
+La prueba HTTP requiere el simulador iniciado; sin esa variable se omite esa prueba.
+
+Desde C:\proyectos\huerticut-publico:
+npm.cmd test -- --watch=false
+npm.cmd run build
+
+9. ARCHIVOS PRINCIPALES
+
+Backend C:\proyectos\mi-proyecto — nuevos:
+app\Models\Pago.php
+app\Services\PagosSimulados.php
+app\Http\Controllers\Api\V1\Client\PagoController.php
+app\Http\Requests\Api\Client\CrearPagoRequest.php
+app\Http\Resources\Api\Client\PagoResource.php
+config\pagos.php
+database\migrations\2026_12_04_000001_ampliar_transacciones_pago.php
+tools\pasarela_simulada.py
+tools\iniciar_pasarela.cmd
+tools\test_pasarela_simulada.py
+tests\Feature\PagosClienteTest.php
+docs\Pagos_Simulados_Guia.txt
+Modificados: routes\api.php, .gitignore.
+
+Frontend C:\proyectos\huerticut-publico — nuevos:
+src\app\services\pagos.service.ts y pagos.service.spec.ts
+src\app\pages\pagar.ts, pagar.html, pagar.spec.ts
+src\app\pages\mis-pagos.ts y mis-pagos.html
+Modificados: src\app\auth\cliente.interceptor.ts, src\app\app.routes.ts,
+src\app\app.html, src\app\pages\login.ts, panel.ts, pedido-detalle.ts,
+mis-apartados.html.
+
+El frontend administrativo C:\proyectos\huerticut-cliente no se modificó.

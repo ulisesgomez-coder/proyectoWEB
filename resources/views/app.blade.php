@@ -90,7 +90,7 @@
 
             <li>
                 <a
-                    href="#acerca-de"
+                    href="{{ route('acerca') }}"
                     class="me-4 hover:text-green-700 hover:underline md:me-6"
                 >
                     Acerca de
@@ -99,7 +99,7 @@
 
             <li>
                 <a
-                    href="#contacto"
+                    href="{{ route('contacto') }}"
                     class="hover:text-green-700 hover:underline"
                 >
                     Contacto

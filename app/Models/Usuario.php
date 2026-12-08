@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
-class Usuario extends Model
+class Usuario extends Authenticatable
 {
+    use HasApiTokens;
+
     protected $table = 'usuarios';
 
     public const CREATED_AT = 'creado_en';
@@ -18,6 +21,16 @@ class Usuario extends Model
         'contrasena',
         'token_recordar',
     ];
+
+    public function getAuthPasswordName(): string
+    {
+        return 'contrasena';
+    }
+
+    public function getRememberTokenName()
+    {
+        return 'token_recordar';
+    }
 
     protected function casts(): array
     {

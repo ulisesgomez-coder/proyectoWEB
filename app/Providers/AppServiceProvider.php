@@ -15,6 +15,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (app()->environment('production')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
+        Gate::policy(\App\Models\Orden::class, \App\Policies\OrdenPolicy::class);
+
         // Operaciones permitidas para cada nivel.
         $permisos = [
             'consultar' => [1, 2, 3],

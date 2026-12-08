@@ -264,7 +264,7 @@
 
                         <li>
                             <a
-                                href="{{ route('principal') }}#acerca-de"
+                                href="{{ route('acerca') }}"
                                 class="enlace-navegacion"
                             >
                                 Acerca de
@@ -273,7 +273,7 @@
 
                         <li>
                             <a
-                                href="{{ route('principal') }}#contacto"
+                                href="{{ route('contacto') }}"
                                 class="enlace-navegacion"
                             >
                                 Contacto
@@ -459,7 +459,7 @@
 
                     <li>
                         <a
-                            href="{{ route('principal') }}#acerca-de"
+                            href="{{ route('acerca') }}"
                             class="enlace-pie"
                         >
                             Acerca de
@@ -468,7 +468,7 @@
 
                     <li>
                         <a
-                            href="{{ route('principal') }}#contacto"
+                            href="{{ route('contacto') }}"
                             class="enlace-pie"
                         >
                             Contacto
@@ -490,7 +490,7 @@
                     HuertiCUT
                 </a>.
 
-                Todos los derechos reservados.
+                Todos los derechos reservados.<br>Equipo 06 · Gomez Guzman Jonathan Ulises · Gomez Salcedo Sonia
             </p>
 
         </div>

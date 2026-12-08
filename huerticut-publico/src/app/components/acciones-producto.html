@@ -1,0 +1,61 @@
+<section
+  class="acciones-seleccion"
+  aria-label="Seleccionar producto"
+>
+  <label [for]="'seleccion-cantidad-' + producto().id">Cantidad ({{ producto().unidad }})</label>
+  <input
+    [id]="'seleccion-cantidad-' + producto().id"
+    type="number"
+    [(ngModel)]="cantidad"
+    [min]="paso()"
+    [step]="paso()"
+    [max]="producto().existencias"
+    [disabled]="ocupado()"
+  />
+  <div class="botones-seleccion">
+    <button
+      (click)="agregar('carrito')"
+      [disabled]="ocupado()"
+    >
+      Agregar al carrito
+    </button>
+    <button
+      (click)="favorito()"
+      [disabled]="ocupado()"
+      [attr.aria-pressed]="seleccion.contieneFavorito(producto().id)"
+    >
+      {{ seleccion.contieneFavorito(producto().id) ? 'Quitar favorito' : 'Guardar favorito' }}
+    </button>
+    <button
+      (click)="agregar('apartados')"
+      [disabled]="ocupado()"
+    >
+      Apartar por 30 minutos
+    </button>
+  </div>
+  <p class="muted">
+    Selecciones temporales en esta pestaña. El apartado no bloquea existencias ni garantiza el
+    precio; no realiza cobros.
+  </p>
+  @if (ocupado()) {
+    <p role="status">Comprobando disponibilidad…</p>
+  }
+  @if (mensaje()) {
+    <p role="status">
+      {{ mensaje() }}
+      <a routerLink="/carrito">Carrito</a>
+      ·
+      <a routerLink="/favoritos">Favoritos</a>
+      ·
+      <a routerLink="/apartados">Apartados</a>
+    </p>
+  }
+  @if (error()) {
+    <p
+      class="estado error"
+      role="alert"
+    >
+      {{ error() }}
+    </p>
+  }
+</section>

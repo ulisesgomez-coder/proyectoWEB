@@ -38,8 +38,13 @@
                         style="position: absolute; inset: 0;"
                         data-carousel-item="{{ $loop->first ? 'active' : '' }}"
                     >
+                        <a
+                            href="{{ route('huertos.detalle', $huerto) }}"
+                            aria-label="Ver información de {{ $huerto->nombre }}"
+                            style="display: block; width: 100%; height: 100%;"
+                        >
                         <img
-                            src="{{ asset('storage/'.$huerto->ruta_imagen) }}"
+                            src="{{ (str_starts_with($huerto->ruta_imagen ?? '', 'https://') ? $huerto->ruta_imagen : asset('storage/'.$huerto->ruta_imagen)) }}"
                             alt="Imagen de {{ $huerto->nombre }}"
                             style="width: 100%; height: 100%; object-fit: cover; object-position: center;"
                         >
@@ -59,7 +64,9 @@
                                     {{ $huerto->ciudad }}
                                 </p>
                             @endif
+                            <p class="mt-2 underline">Ver información del huerto →</p>
                         </div>
+                        </a>
                     </div>
 
                 @endforeach
